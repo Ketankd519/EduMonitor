@@ -332,20 +332,51 @@ npm run dev        # Starts Vite dev server on http://localhost:5173
 ```
 
 ### 8.4 AI Computer Vision Microservice (Python FastAPI)
-```bash
-cd python-monitoring
-python -m venv venv
-# Windows:
-venv\Scripts\activate
-# Linux/macOS:
-source venv/bin/activate
 
-pip install -r requirements.txt
+The AI service runs as a separate process from the Node.js backend and React
+frontend. You need Python **3.11** (recommended for the pinned computer-vision
+packages), and the dependencies in `python-monitoring/requirements.txt`.
+The YOLO weights file `python-monitoring/yolov8n.pt` is already included; keep
+it in that folder because the service loads it relative to its working
+directory. Phone detection requires the YOLO model and PyTorch dependencies,
+so installing the requirements can take several minutes and use significant
+disk space.
 
-# Ensure yolov8n.pt is in the python-monitoring directory
-uvicorn app.main:app --reload --port 8000
+#### Start the Python service on Windows (PowerShell)
+
+Open a terminal at the project root and run these commands one at a time:
+
+```powershell
+cd .\python-monitoring
+py -3.11 -m venv venv
+.\venv\Scripts\python.exe -m pip install --upgrade pip
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+.\venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
-* Interactive Swagger API documentation is available at `http://localhost:8000/docs`.
+
+Keep this terminal open while using the app. If `py -3.11` is not recognized,
+install Python 3.11, reopen PowerShell, and retry. The first dependency install
+may take a while.
+
+Confirm the service is running by opening
+[`http://localhost:8000/health`](http://localhost:8000/health); the interactive
+API page is at [`http://localhost:8000/docs`](http://localhost:8000/docs).
+The live-class frontend sends frames to `POST /analyze-frame`.
+
+#### Run the complete local project
+
+Start MongoDB first (local MongoDB Community Server or a reachable Atlas
+cluster), then run each service in its **own terminal**. From the project root:
+
+1. **Python AI service:** follow the commands above. Keep its terminal open.
+2. **Node.js backend:** in a new terminal, run `cd .\server`, then
+   `npm install` (first run only) and `npm run dev`. Configure `server/.env`
+   with your MongoDB connection string and JWT secret.
+3. **React frontend:** in another terminal, run `cd .\client`, then
+   `npm install` (first run only) and `npm run dev`.
+
+The backend should be available at `http://localhost:5000` and the frontend at
+`http://localhost:5173`. Do not close the terminals while using the app.
 
 ---
 
